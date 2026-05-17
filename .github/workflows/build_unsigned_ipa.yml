@@ -1,0 +1,31 @@
+name: Build Unsigned IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [master, main]
+jobs:
+  build_ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Get dependencies
+        run: flutter pub get
+      - name: Build unsigned IPA
+        run: flutter build ios --release --no-codesign
+      - name: Package IPA
+        run: |
+          mkdir -p output
+          cd build/ios/iphoneos
+          mkdir -p Payload
+          cp -r Runner.app Payload/
+          zip -qr ../../../output/water_reminder-unsigned.ipa Payload/
+          cd ../../..
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: water_reminder-unsigned-ipa
+          path: output/water_reminder-unsigned.ipa
